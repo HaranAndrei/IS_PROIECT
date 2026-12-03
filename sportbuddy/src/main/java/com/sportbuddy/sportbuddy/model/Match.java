@@ -9,6 +9,7 @@ import java.time.LocalDateTime;
 public class Match {
 
     public static final int DEFAULT_DURATION_HOURS = 1;
+    public static final String DEFAULT_LEVEL = "ALL";
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -21,6 +22,9 @@ public class Match {
     private LocalDateTime startTime;
 
     private Integer durationHours;
+
+    @Column(name = "skill_level", length = 24)
+    private String level = DEFAULT_LEVEL;
 
     @Column(nullable = false)
     private int maxPlayers;
@@ -75,6 +79,14 @@ public class Match {
 
     public void setDurationHours(int durationHours) {
         this.durationHours = durationHours;
+    }
+
+    public String getLevel() {
+        return level == null ? DEFAULT_LEVEL : level;
+    }
+
+    public void setLevel(String level) {
+        this.level = level == null ? DEFAULT_LEVEL : level;
     }
 
     public int getMaxPlayers() {

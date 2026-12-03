@@ -8,6 +8,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.PositiveOrZero;
+import jakarta.validation.constraints.Pattern;
 
 import java.time.LocalDateTime;
 
@@ -16,6 +17,7 @@ public record CreateMatchRequest(
         @NotBlank String sport,
         @NotNull LocalDateTime startTime,
         @Min(1) @Max(2) Integer durationHours,
+        @Pattern(regexp = "ALL|BEGINNER|INTERMEDIATE|ADVANCED") String level,
         @NotNull @Positive Integer maxPlayers,
         @PositiveOrZero Integer playersNeeded,
         @NotNull @Valid Reference field

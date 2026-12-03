@@ -24,6 +24,8 @@ public class User {
 
     private double rating = 5.0;
 
+    private Integer ratingCount;
+
     public User() {
     }
 
@@ -72,6 +74,14 @@ public class User {
 
     public void setRating(double rating) {
         this.rating = rating;
+    }
+
+    public int getRatingCount() {
+        return ratingCount == null ? 0 : ratingCount;
+    }
+
+    public void setRatingCount(int ratingCount) {
+        this.ratingCount = ratingCount;
     }
 }
 

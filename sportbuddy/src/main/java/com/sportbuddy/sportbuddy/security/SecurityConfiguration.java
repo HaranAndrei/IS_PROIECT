@@ -37,9 +37,13 @@ public class SecurityConfiguration {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(access -> access
                         .requestMatchers(HttpMethod.GET, "/api/me", "/api/matches/overview",
-                                "/api/matches/available-slots", "/api/matches/available").authenticated()
+                                "/api/matches/available-slots", "/api/matches/available",
+                                "/api/matches/{matchId}/messages", "/api/matches/{matchId}/reviews",
+                                "/api/users/{userId}/reviews").authenticated()
                         .requestMatchers(HttpMethod.POST, "/api/matches", "/api/matches/{matchId}/participants/me")
                         .authenticated()
+                        .requestMatchers(HttpMethod.POST, "/api/matches/{matchId}/messages",
+                                "/api/matches/{matchId}/reviews").authenticated()
                         .requestMatchers(HttpMethod.PUT, "/api/matches/{matchId}").authenticated()
                         .requestMatchers(HttpMethod.DELETE, "/api/matches/{matchId}", "/api/matches/{matchId}/participants/me")
                         .authenticated()

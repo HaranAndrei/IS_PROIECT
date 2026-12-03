@@ -42,6 +42,7 @@ public class UserService {
     public CurrentUserResponse getCurrentUser(Long userId) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Utilizatorul nu exista"));
-        return new CurrentUserResponse(user.getId(), user.getName(), user.getEmail());
+        return new CurrentUserResponse(user.getId(), user.getName(), user.getEmail(),
+                user.getRating(), user.getRatingCount());
     }
 }

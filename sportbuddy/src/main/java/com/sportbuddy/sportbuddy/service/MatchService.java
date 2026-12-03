@@ -9,6 +9,7 @@ import com.sportbuddy.sportbuddy.model.MatchParticipant;
 import com.sportbuddy.sportbuddy.model.SportsField;
 import com.sportbuddy.sportbuddy.model.User;
 import com.sportbuddy.sportbuddy.repository.MatchParticipantRepository;
+import com.sportbuddy.sportbuddy.repository.MatchMessageRepository;
 import com.sportbuddy.sportbuddy.repository.MatchRepository;
 import com.sportbuddy.sportbuddy.repository.UserRepository;
 import org.springframework.http.HttpStatus;
@@ -29,15 +30,21 @@ public class MatchService {
     private final UserRepository userRepository;
     private final MatchReservationService reservationService;
     private final MatchParticipantRepository participantRepository;
+    private final MatchMessageRepository messageRepository;
+    private final ReviewService reviewService;
 
     public MatchService(MatchRepository matchRepository,
                         UserRepository userRepository,
                         MatchReservationService reservationService,
-                        MatchParticipantRepository participantRepository) {
+                        MatchParticipantRepository participantRepository,
+                        MatchMessageRepository messageRepository,
+                        ReviewService reviewService) {
         this.matchRepository = matchRepository;
         this.userRepository = userRepository;
         this.reservationService = reservationService;
         this.participantRepository = participantRepository;
+        this.messageRepository = messageRepository;
+        this.reviewService = reviewService;
     }
 
     @Transactional
@@ -52,6 +59,7 @@ public class MatchService {
         Match match = new Match(request.sport(), request.startTime(), request.maxPlayers(),
                 playersNeeded, creator, field);
         match.setDurationHours(durationHours);
+        match.setLevel(Objects.requireNonNullElse(request.level(), Match.DEFAULT_LEVEL));
         Match savedMatch = matchRepository.save(match);
         participantRepository.save(new MatchParticipant(creator, savedMatch));
         return savedMatch;
@@ -77,12 +85,17 @@ public class MatchService {
         match.setSport(request.sport());
         match.setMaxPlayers(request.maxPlayers());
         match.setPlayersNeeded(request.playersNeeded());
+        if (request.level() != null) {
+            match.setLevel(request.level());
+        }
         return match;
     }
 
     @Transactional
     public void deleteMatch(Long matchId, Long organizerId) {
         Match match = findOwnedMatchForUpdate(matchId, organizerId);
+        messageRepository.deleteByMatchId(matchId);
+        reviewService.deleteReviewsForMatch(matchId);
         participantRepository.deleteByMatchId(matchId);
         matchRepository.delete(match);
     }

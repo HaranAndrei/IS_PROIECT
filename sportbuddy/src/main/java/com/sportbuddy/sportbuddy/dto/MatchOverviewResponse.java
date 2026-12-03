@@ -7,9 +7,12 @@ public record MatchOverviewResponse(
         String sport,
         Long fieldId,
         String fieldName,
+        double fieldLatitude,
+        double fieldLongitude,
         Long organizerId,
         LocalDateTime startTime,
         int durationHours,
+        String level,
         int maxPlayers,
         int playersNeeded,
         long availableSpots

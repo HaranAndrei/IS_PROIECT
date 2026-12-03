@@ -16,8 +16,9 @@ public interface MatchRepository extends JpaRepository<Match, Long> {
 
     String OVERVIEW_SELECT = """
             select new com.sportbuddy.sportbuddy.dto.MatchOverviewResponse(
-                m.id, m.sport, field.id, field.name, m.creator.id, m.startTime,
-                coalesce(m.durationHours, 1), m.maxPlayers, m.playersNeeded,
+                m.id, m.sport, field.id, field.name, field.latitude, field.longitude,
+                m.creator.id, m.startTime, coalesce(m.durationHours, 1), m.level,
+                m.maxPlayers, m.playersNeeded,
                 greatest(0L, m.maxPlayers - count(participant.id))
             )
             from Match m
@@ -26,8 +27,8 @@ public interface MatchRepository extends JpaRepository<Match, Long> {
             """;
 
     String OVERVIEW_GROUP = """
-            group by m.id, m.sport, field.id, field.name, m.creator.id, m.startTime,
-                m.durationHours, m.maxPlayers, m.playersNeeded
+            group by m.id, m.sport, field.id, field.name, field.latitude, field.longitude,
+                m.creator.id, m.startTime, m.durationHours, m.level, m.maxPlayers, m.playersNeeded
             """;
 
     String OVERVIEW_ORDER = "order by m.startTime, m.id";

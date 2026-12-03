@@ -20,6 +20,7 @@
                 <div class="signed-in-details" id="signed-in-details" hidden>
                     <strong id="account-name"></strong>
                     <span id="account-email"></span>
+                    <span id="account-rating"></span>
                 </div>
                 <button type="button" class="secondary" id="sign-out">Deconectează-te</button>
             </div>
@@ -44,6 +45,15 @@
                             <label for="match-sport">Sport</label>
                             <select id="match-sport" name="sport" required>
                                 <option value="">Alege sportul</option>
+                            </select>
+                        </div>
+                        <div class="form-field">
+                            <label for="match-level">Nivel de joc</label>
+                            <select id="match-level" name="level">
+                                <option value="ALL">Orice nivel</option>
+                                <option value="BEGINNER">Începător</option>
+                                <option value="INTERMEDIATE">Intermediar</option>
+                                <option value="ADVANCED">Avansat</option>
                             </select>
                         </div>
                         <fieldset class="field-picker" aria-describedby="field-help">
@@ -85,6 +95,45 @@
             <section class="matches-feed" aria-labelledby="matches-feed-heading">
                 <h2 id="matches-feed-heading">Lista meciurilor</h2>
                 <p class="action-status" id="match-action-status" role="status"></p>
+                <section class="match-filters" aria-labelledby="match-filters-heading">
+                    <h3 id="match-filters-heading">Filtrează meciurile</h3>
+                    <div class="match-filter-grid">
+                        <div class="form-field">
+                            <label for="filter-sport">Sport</label>
+                            <select id="filter-sport"><option value="">Toate sporturile</option></select>
+                        </div>
+                        <div class="form-field">
+                            <label for="filter-level">Nivel</label>
+                            <select id="filter-level">
+                                <option value="">Toate nivelurile</option>
+                                <option value="ALL">Orice nivel</option>
+                                <option value="BEGINNER">Începător</option>
+                                <option value="INTERMEDIATE">Intermediar</option>
+                                <option value="ADVANCED">Avansat</option>
+                            </select>
+                        </div>
+                        <div class="form-field">
+                            <label for="filter-date-from">De la</label>
+                            <input id="filter-date-from" type="date">
+                        </div>
+                        <div class="form-field">
+                            <label for="filter-date-to">Până la</label>
+                            <input id="filter-date-to" type="date">
+                        </div>
+                        <div class="form-field distance-filter">
+                            <label for="filter-distance">Distanță maximă</label>
+                            <div class="distance-control">
+                                <input id="filter-distance" type="number" min="1" max="100" step="1" value="10" disabled>
+                                <span>km</span>
+                            </div>
+                        </div>
+                        <div class="filter-actions">
+                            <button class="secondary" id="use-location" type="button">Folosește poziția mea</button>
+                            <button class="secondary" id="clear-filters" type="button">Resetează filtrele</button>
+                        </div>
+                    </div>
+                    <p class="filter-status" id="filter-status" role="status" aria-live="polite"></p>
+                </section>
                 <div class="matches-message" id="matches-message">
                     <p id="matches-status" role="status">Se încarcă meciurile…</p>
                     <button type="button" class="secondary" id="retry-matches" hidden>Încearcă din nou</button>
@@ -101,6 +150,10 @@
                 <div>
                     <dt>Teren</dt>
                     <dd class="match-field"></dd>
+                </div>
+                <div>
+                    <dt>Nivel</dt>
+                    <dd class="match-level"></dd>
                 </div>
                 <div>
                     <dt>Data și ora</dt>
@@ -121,6 +174,8 @@
                 <span class="match-full" hidden>Meci complet</span>
                 <button type="button" class="secondary match-edit" data-action="edit" hidden>Modifică</button>
                 <button type="button" class="secondary danger-button match-delete" data-action="delete" hidden>Șterge</button>
+                <button type="button" class="secondary match-chat" data-action="chat" hidden>Chat</button>
+                <button type="button" class="secondary match-review" data-action="review" hidden>Evaluează participanții</button>
             </div>
         </li>
     </template>
@@ -134,6 +189,59 @@
                 <button type="submit" class="secondary danger-button" id="confirm-match-delete">Șterge meciul</button>
             </div>
         </form>
+    </dialog>
+    <dialog class="match-dialog" id="chat-dialog" aria-labelledby="chat-heading">
+        <section class="dialog-content">
+            <header class="dialog-heading">
+                <h2 id="chat-heading">Chat — <span id="chat-match-name"></span></h2>
+                <button type="button" class="secondary" id="close-chat">Închide</button>
+            </header>
+            <ol class="chat-messages" id="chat-messages" aria-live="polite"></ol>
+            <p class="form-status" id="chat-status" role="status"></p>
+            <form id="chat-form" class="chat-form">
+                <label for="chat-content">Mesaj</label>
+                <textarea id="chat-content" name="content" rows="3" maxlength="1000" required></textarea>
+                <button class="primary" id="send-chat-message" type="submit">Trimite</button>
+            </form>
+        </section>
+    </dialog>
+    <dialog class="match-dialog" id="review-dialog" aria-labelledby="review-heading">
+        <form id="review-form" class="review-form">
+            <h2 id="review-heading">Evaluează un participant</h2>
+            <div class="form-field">
+                <label for="review-reviewee">Participant</label>
+                <select id="review-reviewee" name="revieweeId" required></select>
+            </div>
+            <div class="form-field">
+                <label for="review-rating">Rating</label>
+                <select id="review-rating" name="rating" required>
+                    <option value="5">5 — Excelent</option>
+                    <option value="4">4 — Foarte bine</option>
+                    <option value="3">3 — Bine</option>
+                    <option value="2">2 — Slab</option>
+                    <option value="1">1 — Foarte slab</option>
+                </select>
+            </div>
+            <div class="form-field">
+                <label for="review-comment">Comentariu (opțional)</label>
+                <textarea id="review-comment" name="comment" rows="3" maxlength="1000"></textarea>
+            </div>
+            <p class="form-status" id="review-status" role="status"></p>
+            <div class="match-dialog-actions">
+                <button type="button" class="secondary" id="cancel-review">Anulează</button>
+                <button type="submit" class="primary" id="submit-review">Salvează evaluarea</button>
+            </div>
+        </form>
+    </dialog>
+    <dialog class="match-dialog" id="review-history-dialog" aria-labelledby="review-history-heading">
+        <section class="dialog-content">
+            <header class="dialog-heading">
+                <h2 id="review-history-heading">Recenzii pentru <span id="review-history-name"></span></h2>
+                <button type="button" class="secondary" id="close-review-history">Închide</button>
+            </header>
+            <p id="review-history-status" role="status"></p>
+            <ul class="review-history-list" id="review-history-list"></ul>
+        </section>
     </dialog>
 </body>
 </html>
