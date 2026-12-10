@@ -71,4 +71,8 @@ documentație finală și prezentare.
 
 
 SOLID
-DESIGN PATTERNS
+DESIGN PATTERNS-refactoring guru
+
+Documentatie:
+-diagrame (2)
+-ceam facut, de ce (motivatie),cum (ce am folosit)

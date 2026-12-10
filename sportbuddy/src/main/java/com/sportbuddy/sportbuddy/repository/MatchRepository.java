@@ -14,17 +14,22 @@ import java.util.Optional;
 
 public interface MatchRepository extends JpaRepository<Match, Long> {
 
-    String OVERVIEW_SELECT = """
-            select new com.sportbuddy.sportbuddy.dto.MatchOverviewResponse(
+    String OVERVIEW_PROJECTION = """
+            new com.sportbuddy.sportbuddy.dto.MatchOverviewResponse(
                 m.id, m.sport, field.id, field.name, field.latitude, field.longitude,
                 m.creator.id, m.startTime, coalesce(m.durationHours, 1), m.level,
                 m.maxPlayers, m.playersNeeded,
                 greatest(0L, m.maxPlayers - count(participant.id))
             )
+            """;
+
+    String OVERVIEW_FROM = """
             from Match m
             join m.field field
             left join MatchParticipant participant on participant.match = m
             """;
+
+    String OVERVIEW_SELECT = "select " + OVERVIEW_PROJECTION + OVERVIEW_FROM;
 
     String OVERVIEW_GROUP = """
             group by m.id, m.sport, field.id, field.name, field.latitude, field.longitude,
@@ -50,6 +55,16 @@ public interface MatchRepository extends JpaRepository<Match, Long> {
             """ + OVERVIEW_GROUP + "having count(participant.id) < m.maxPlayers " + OVERVIEW_ORDER)
     List<MatchOverviewResponse> findAvailableMatches(@Param("userId") Long userId,
                                                      @Param("now") LocalDateTime now);
+
+    @Query("select new com.sportbuddy.sportbuddy.repository.MatchRepository$PersonalMatch("
+            + OVERVIEW_PROJECTION + ", registration.id is not null) " + OVERVIEW_FROM + """
+            left join MatchParticipant registration on registration.match = m and registration.user.id = :userId
+            where m.creator.id = :userId or registration.id is not null
+            """ + OVERVIEW_GROUP + ", registration.id " + OVERVIEW_ORDER)
+    List<PersonalMatch> findPersonalMatches(@Param("userId") Long userId);
+
+    record PersonalMatch(MatchOverviewResponse overview, boolean registered) {
+    }
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select m from Match m where m.id = :matchId")

@@ -37,7 +37,7 @@ public class SecurityConfiguration {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(access -> access
                         .requestMatchers(HttpMethod.GET, "/api/me", "/api/matches/overview",
-                                "/api/matches/available-slots", "/api/matches/available",
+                                "/api/matches/available-slots", "/api/matches/available", "/api/matches/mine",
                                 "/api/matches/{matchId}/messages", "/api/matches/{matchId}/reviews",
                                 "/api/users/{userId}/reviews").authenticated()
                         .requestMatchers(HttpMethod.POST, "/api/matches", "/api/matches/{matchId}/participants/me")

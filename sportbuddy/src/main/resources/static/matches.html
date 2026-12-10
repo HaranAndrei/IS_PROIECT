@@ -31,10 +31,16 @@
         <nav class="app-navigation" aria-label="Navigare SportBuddy">
             <a href="/matches.html" id="all-matches-tab" aria-current="page">Meciuri</a>
             <a href="/matches.html?view=available" id="available-matches-tab">Meciuri disponibile</a>
+            <a href="/matches.html?view=mine" id="my-matches-tab">Meciurile mele</a>
             <a href="/map.html">Hartă terenuri</a>
         </nav>
         <div class="matches-heading">
             <h1 id="matches-heading">Meciuri</h1>
+        </div>
+        <div class="match-categories" id="my-match-categories" role="group" aria-label="Categoriile meciurilor mele" hidden>
+            <button type="button" class="secondary" data-category="upcoming" aria-pressed="true" aria-controls="match-list">Înscrieri viitoare</button>
+            <button type="button" class="secondary" data-category="organized" aria-pressed="false" aria-controls="match-list">Organizate de mine</button>
+            <button type="button" class="secondary" data-category="history" aria-pressed="false" aria-controls="match-list">Istoric</button>
         </div>
         <div class="matches-workspace">
             <section class="match-create-section" aria-labelledby="create-match-heading">
@@ -95,7 +101,7 @@
             <section class="matches-feed" aria-labelledby="matches-feed-heading">
                 <h2 id="matches-feed-heading">Lista meciurilor</h2>
                 <p class="action-status" id="match-action-status" role="status"></p>
-                <section class="match-filters" aria-labelledby="match-filters-heading">
+                <section class="match-filters" id="match-filters" aria-labelledby="match-filters-heading">
                     <h3 id="match-filters-heading">Filtrează meciurile</h3>
                     <div class="match-filter-grid">
                         <div class="form-field">

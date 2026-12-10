@@ -3,6 +3,7 @@ package com.sportbuddy.sportbuddy.controller;
 import com.sportbuddy.sportbuddy.dto.CreateMatchRequest;
 import com.sportbuddy.sportbuddy.dto.MatchAvailabilityResponse;
 import com.sportbuddy.sportbuddy.dto.MatchOverviewResponse;
+import com.sportbuddy.sportbuddy.dto.MyMatchesResponse;
 import com.sportbuddy.sportbuddy.dto.UpdateMatchRequest;
 import com.sportbuddy.sportbuddy.model.Match;
 import com.sportbuddy.sportbuddy.service.MatchService;
@@ -59,6 +60,11 @@ public class MatchController {
     @GetMapping("/available")
     public List<MatchOverviewResponse> getAvailableMatches(@AuthenticationPrincipal Jwt principal) {
         return matchService.getAvailableMatches(Long.valueOf(principal.getSubject()));
+    }
+
+    @GetMapping("/mine")
+    public MyMatchesResponse getMyMatches(@AuthenticationPrincipal Jwt principal) {
+        return matchService.getMyMatches(Long.valueOf(principal.getSubject()));
     }
 
     @GetMapping("/available-slots")

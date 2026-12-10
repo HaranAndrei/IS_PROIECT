@@ -6,6 +6,9 @@ const status = document.querySelector("#matches-status");
 const retry = document.querySelector("#retry-matches");
 const list = document.querySelector("#match-list");
 const template = document.querySelector("#match-template");
+const matchFormSection = document.querySelector(".match-create-section");
+const feedHeading = document.querySelector("#matches-feed-heading");
+const matchCategories = document.querySelector("#my-match-categories");
 const matchForm = document.querySelector("#match-form");
 const formFields = document.querySelector("#match-form-fields");
 const formHeading = document.querySelector("#create-match-heading");
@@ -26,6 +29,7 @@ const deleteForm = document.querySelector("#delete-match-form");
 const deleteStatus = document.querySelector("#delete-match-status");
 const cancelDelete = document.querySelector("#cancel-match-delete");
 const confirmDelete = document.querySelector("#confirm-match-delete");
+const startedDeleteNotice = "Meciul a început și nu mai poate fi șters.";
 const filterSport = document.querySelector("#filter-sport");
 const filterLevel = document.querySelector("#filter-level");
 const filterDateFrom = document.querySelector("#filter-date-from");
@@ -54,7 +58,9 @@ const bookingDate = new Intl.DateTimeFormat("sv-SE", {dateStyle: "short", timeZo
 const bookingDateTime = new Intl.DateTimeFormat("sv-SE", {
     dateStyle: "short", timeStyle: "medium", timeZone: "Europe/Bucharest"
 });
-const browseAvailable = new URLSearchParams(location.search).get("view") === "available";
+const view = new URLSearchParams(location.search).get("view");
+const browseAvailable = view === "available";
+const browseMine = view === "mine";
 
 let currentUser;
 let sportsFields = [];
@@ -66,6 +72,8 @@ let deletingMatchId = null;
 let activeSlotRequest = 0;
 let canKeepSavedTime = false;
 let allMatches = [];
+let myMatches = null;
+let selectedCategory = "upcoming";
 let participantsByMatch = new Map();
 let userCoordinates = null;
 let filterNotice = "";
@@ -82,6 +90,31 @@ const levelNames = {
     INTERMEDIATE: "Intermediar",
     ADVANCED: "Avansat"
 };
+
+const categoryDetails = {
+    upcoming: {title: "Înscrieri viitoare", empty: "Nu ești înscris la niciun meci viitor."},
+    organized: {title: "Meciuri organizate de mine", empty: "Nu ai organizat încă niciun meci."},
+    history: {title: "Istoricul participărilor", empty: "Încă nu ai meciuri încheiate în istoric."}
+};
+
+function bookingNow() {
+    return bookingDateTime.format(new Date()).replace(" ", "T");
+}
+
+function hideStartedMatchDeleteActions() {
+    const buttons = list.querySelectorAll(".match-delete:not([hidden])");
+    if (buttons.length === 0 && !deleteDialog.open) return;
+
+    const now = bookingNow();
+    for (const button of buttons) {
+        const matchId = button.closest(".match-card").dataset.matchId;
+        if (matchesById.get(matchId).startTime <= now) button.hidden = true;
+    }
+    if (deleteDialog.open && matchesById.get(deletingMatchId)?.startTime <= now) {
+        confirmDelete.hidden = true;
+        deleteStatus.textContent = startedDeleteNotice;
+    }
+}
 
 function showRequestError(target, error, fallback, conflict) {
     if (error.status === 401) {
@@ -323,7 +356,8 @@ async function loadSportsFields(token) {
 function renderMatches(matches, participantsByMatch) {
     matchesById = new Map(allMatches.map(match => [String(match.id), match]));
     const cards = document.createDocumentFragment();
-    const now = bookingDateTime.format(new Date()).replace(" ", "T");
+    const now = bookingNow();
+    const localNow = new Date(now + "Z").getTime();
     for (const match of matches) {
         const card = template.content.cloneNode(true);
         const item = card.querySelector(".match-card");
@@ -334,7 +368,6 @@ function renderMatches(matches, participantsByMatch) {
         const fullMessage = card.querySelector(".match-full");
         const upcoming = match.startTime > now;
         const matchEnd = new Date(match.startTime + "Z").getTime() + match.durationHours * 3600000;
-        const localNow = new Date(bookingDateTime.format(new Date()).replace(" ", "T") + "Z").getTime();
         const finished = matchEnd <= localNow;
         const isOrganizer = String(match.organizerId) === String(currentUser.id);
         const isParticipant = Array.isArray(participants) && participants.some(participant =>
@@ -400,13 +433,29 @@ function renderMatches(matches, participantsByMatch) {
         leaveButton.hidden = !isParticipant;
         fullMessage.hidden = !upcoming || isParticipant || match.availableSpots !== 0;
         card.querySelector(".match-edit").hidden = browseAvailable || !isOrganizer;
-        card.querySelector(".match-delete").hidden = browseAvailable || !isOrganizer;
+        card.querySelector(".match-delete").hidden = browseAvailable || !isOrganizer || !upcoming;
         card.querySelector(".match-chat").hidden = !isParticipant;
         card.querySelector(".match-review").hidden = !finished || !isParticipant
             || !Array.isArray(participants) || participants.length < 2;
         cards.append(card);
     }
     list.replaceChildren(cards);
+}
+
+function renderMyMatches() {
+    const category = categoryDetails[selectedCategory];
+    feedHeading.textContent = category.title;
+    for (const button of matchCategories.querySelectorAll("button")) {
+        button.setAttribute("aria-pressed", String(button.dataset.category === selectedCategory));
+    }
+    if (!myMatches) return;
+
+    const matches = myMatches[selectedCategory];
+    renderMatches(matches, participantsByMatch);
+    list.hidden = matches.length === 0;
+    message.hidden = matches.length > 0;
+    status.textContent = matches.length === 0 ? category.empty : "";
+    retry.hidden = true;
 }
 
 async function loadMatches() {
@@ -430,10 +479,14 @@ async function loadMatches() {
             : "Fără evaluări încă";
         document.querySelector("#signed-in-details").hidden = false;
 
-        const [matches] = await Promise.all([
-            request(browseAvailable ? "/api/matches/available" : "/api/matches/overview", {token}),
+        const feedPath = browseMine ? "/api/matches/mine" : browseAvailable ? "/api/matches/available" : "/api/matches/overview";
+        const [feed] = await Promise.all([
+            request(feedPath, {token}),
             browseAvailable ? null : loadSportsFields(token)
         ]);
+        const matches = browseMine
+            ? [...new Map(Object.values(feed).flat().map(match => [match.id, match])).values()]
+            : feed;
 
         const participantEntries = await Promise.all(matches.map(async match => {
             try {
@@ -445,8 +498,13 @@ async function loadMatches() {
         }));
         allMatches = matches;
         participantsByMatch = new Map(participantEntries);
-        renderFilterSports(matches);
-        applyMatchFilters();
+        if (browseMine) {
+            myMatches = feed;
+            renderMyMatches();
+        } else {
+            renderFilterSports(matches);
+            applyMatchFilters();
+        }
     } catch (error) {
         if (error.status === 401 || (!profileLoaded && error.status === 404)) {
             goToLogin(true);
@@ -459,6 +517,7 @@ async function loadMatches() {
 
 function resetMatchForm() {
     editingMatch = null;
+    if (browseMine) matchFormSection.hidden = true;
     matchForm.reset();
     dateInput.min = bookingDate.format(new Date());
     maxPlayersInput.min = "2";
@@ -471,6 +530,7 @@ function resetMatchForm() {
 
 function editMatch(match) {
     editingMatch = match;
+    matchFormSection.hidden = false;
     formHeading.textContent = "Modifică meciul";
     createButton.textContent = "Salvează modificările";
     cancelEdit.hidden = false;
@@ -525,11 +585,12 @@ matchForm.addEventListener("submit", async event => {
             body: match ? {...body, fieldId, playersNeeded: match.playersNeeded} : {...body, field: {id: fieldId}}
         });
         resetMatchForm();
-        createStatus.textContent = match ? "Modificările au fost salvate." : "Meciul a fost creat. Ești deja înscris.";
+        const saveStatus = browseMine ? actionStatus : createStatus;
+        saveStatus.textContent = match ? "Modificările au fost salvate." : "Meciul a fost creat. Ești deja înscris.";
         await loadMatches();
     } catch (error) {
         showRequestError(createStatus, error, "Nu am putut salva meciul. Încearcă din nou.",
-            match ? "Intervalul a fost ocupat sau capacitatea e sub numărul de înscriși."
+            match ? "Meciul a început, intervalul a fost ocupat sau capacitatea e sub numărul de înscriși."
                 : "Intervalul a fost ocupat între timp. Alege altă oră.");
         if (error.status === 409) await loadSlots();
     } finally {
@@ -770,10 +831,13 @@ list.addEventListener("click", async event => {
         if (formFields.disabled || String(match?.organizerId) !== String(currentUser.id)) return;
         if (action === "edit") {
             editMatch(match);
-        } else {
+        } else if (match.startTime > bookingNow()) {
             deletingMatchId = matchId;
             deleteStatus.textContent = "";
+            confirmDelete.hidden = false;
             deleteDialog.showModal();
+        } else {
+            button.hidden = true;
         }
         return;
     }
@@ -810,7 +874,7 @@ deleteDialog.addEventListener("cancel", event => {
 });
 deleteForm.addEventListener("submit", async event => {
     event.preventDefault();
-    if (confirmDelete.disabled) return;
+    if (confirmDelete.disabled || confirmDelete.hidden) return;
     const matchId = deletingMatchId;
     const token = sessionStorage.getItem(sessionKey);
     confirmDelete.disabled = true;
@@ -828,7 +892,11 @@ deleteForm.addEventListener("submit", async event => {
         actionStatus.textContent = "Meciul a fost șters.";
         await loadMatches();
     } catch (error) {
-        showRequestError(deleteStatus, error, "Nu am putut șterge meciul. Încearcă din nou.");
+        showRequestError(deleteStatus, error, "Nu am putut șterge meciul. Încearcă din nou.", startedDeleteNotice);
+        if (error.status === 409) {
+            confirmDelete.hidden = true;
+            await loadMatches();
+        }
     } finally {
         confirmDelete.disabled = false;
         cancelDelete.disabled = false;
@@ -837,14 +905,28 @@ deleteForm.addEventListener("submit", async event => {
 
 document.querySelector("#sign-out").addEventListener("click", () => goToLogin());
 retry.addEventListener("click", loadMatches);
-if (browseAvailable) {
-    document.title = "SportBuddy | Meciuri disponibile";
-    document.querySelector("#matches-heading").textContent = "Meciuri disponibile";
-    document.querySelector("#matches-feed-heading").textContent = "Înscrieri deschise";
+if (browseAvailable || browseMine) {
+    const pageTitle = browseMine ? "Meciurile mele" : "Meciuri disponibile";
+    document.title = `SportBuddy | ${pageTitle}`;
+    document.querySelector("#matches-heading").textContent = pageTitle;
     document.querySelector("#all-matches-tab").removeAttribute("aria-current");
-    document.querySelector("#available-matches-tab").setAttribute("aria-current", "page");
-    document.querySelector(".matches-workspace").classList.add("matches-workspace--available");
-    document.querySelector(".match-create-section").hidden = true;
+    document.querySelector(browseMine ? "#my-matches-tab" : "#available-matches-tab").setAttribute("aria-current", "page");
+    matchFormSection.hidden = true;
+    feedHeading.textContent = browseMine ? categoryDetails.upcoming.title : "Înscrieri deschise";
+}
+if (browseMine) {
+    document.querySelector("#match-filters").hidden = true;
+    matchCategories.hidden = false;
+    matchCategories.addEventListener("click", event => {
+        const button = event.target.closest("button[data-category]");
+        if (!button) return;
+        selectedCategory = button.dataset.category;
+        actionStatus.textContent = "";
+        renderMyMatches();
+    });
+}
+if (!browseAvailable) {
+    setInterval(hideStartedMatchDeleteActions, 1000);
 }
 dateInput.min = bookingDate.format(new Date());
 loadMatches();

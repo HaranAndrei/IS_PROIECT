@@ -163,20 +163,6 @@ input::placeholder { color: #a0a8b7; }
 .notice { margin: 0; color: #ffb8ac; font-size: .93rem; line-height: 1.42; overflow-wrap: anywhere; }
 .notice:empty { position: absolute; }
 
-.photo-credit {
-    position: absolute;
-    right: clamp(.85rem, 4vw, 2rem);
-    bottom: .9rem;
-    font-size: .8125rem;
-}
-
-.photo-credit a {
-    color: #f8f6f2;
-    text-decoration-color: #f8f6f288;
-    text-underline-offset: .17em;
-    text-shadow: 0 1px 3px #0c1119;
-}
-
 @media (max-width: 600px) {
     .layout { background-position: center, 53% center; }
     .account { border-radius: 1.25rem; }
